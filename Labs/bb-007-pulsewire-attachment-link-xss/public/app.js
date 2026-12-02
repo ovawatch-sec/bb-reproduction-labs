@@ -322,7 +322,7 @@ async function renderIntegrations() {
   const content = $("#content");
   content.innerHTML = `
     <section class="page-view"><div class="page-container">
-      <div class="page-heading"><div><h2>Incoming webhooks</h2><p>Send updates from your tools into a Pulsewire channel.</p></div></div>
+      <div class="page-heading"><div><h2>Incoming webhooks</h2><p>Send updates from your tools into a Pulsewire channel.</p></div><a class="docs-link" href="/docs.html" target="_blank" rel="noopener">Webhook documentation ↗</a></div>
       <div class="settings-grid">
         <section class="panel"><div class="panel-header"><h3>Create a webhook</h3><p>Choose a channel and give the connection a recognizable name.</p></div>
           <form id="webhook-form" class="panel-body">

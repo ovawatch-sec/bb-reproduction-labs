@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Incoming webhooks · Pulsewire Docs</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/docs.css">
+  <script src="/docs.js" defer></script>
+</head>
+<body class="docs-body">
+  <header class="docs-header">
+    <a class="brand-lockup" href="/"><span class="brand-mark" aria-hidden="true"><span></span><span></span></span>pulsewire <small>Docs</small></a>
+    <a href="/">Back to workspace ↗</a>
+  </header>
+  <div class="docs-layout">
+    <nav class="docs-nav" aria-label="On this page">
+      <strong>Incoming webhooks</strong>
+      <a href="#send">Send a message</a>
+      <a href="#fields">Message fields</a>
+      <a href="#access-token">Get an access token</a>
+      <a href="#create">Create a webhook via API</a>
+      <a href="#responses">Responses</a>
+    </nav>
+    <main class="docs-main">
+      <h1>Incoming webhooks</h1>
+      <p class="docs-intro">Post updates, notifications, and linked cards to a Pulsewire channel from your own scripts.</p>
+      <section id="send">
+        <h2>Send a message</h2>
+        <p>Open <strong>Integrations</strong> in your workspace, enter a connection name, choose a channel, and select <strong>Create webhook</strong>. Copy the URL shown under <strong>Your connections</strong>.</p>
+        <p>Replace <code>PASTE_YOUR_WEBHOOK_URL</code> below with that URL. Run this in Bash, or save it as <code>send-message.sh</code> and run <code>bash send-message.sh</code>.</p>
+        <pre><code id="send-example">#!/usr/bin/env bash
+WEBHOOK_URL='PASTE_YOUR_WEBHOOK_URL'
+
+curl --fail-with-body --silent --show-error "$WEBHOOK_URL" \
+  -H 'Content-Type: application/json' \
+  --data-binary @- &lt;&lt;'JSON'
+{
+  "text": "The weekly update is ready.",
+  "attachments": [
+    {
+      "title": "Weekly project update",
+      "text": "Review the milestones and next steps.",
+      "title_link": "https://example.com/project-update"
+    }
+  ]
+}
+JSON</code></pre>
+        <p>A successful request returns <code>200 OK</code> with the text <code>ok</code>. Open the channel you selected to see your message.</p>
+        <p>The token in <code>/api/hooks/&lt;webhook-token&gt;/messages</code> authorizes message delivery. Your account access token authorizes webhook creation through the API below.</p>
+      </section>
+      <section id="fields">
+        <h2>Message fields</h2>
+        <p>Send a JSON object with <code>Content-Type: application/json</code>. Use <code>text</code> for the message and <code>attachments</code> for titled cards. These fields are optional.</p>
+        <div class="docs-table-wrap"><table>
+          <thead><tr><th scope="col">Field</th><th scope="col">Type</th><th scope="col">Description</th></tr></thead>
+          <tbody>
+            <tr><td><code>text</code></td><td>string</td><td>Main message. Up to 12,000 characters.</td></tr>
+            <tr><td><code>attachments</code></td><td>array</td><td>Up to four cards, shown below the message.</td></tr>
+            <tr><td><code>attachments[].title</code></td><td>string</td><td>Card heading. Up to 160 characters. Defaults to “Untitled attachment”.</td></tr>
+            <tr><td><code>attachments[].text</code></td><td>string</td><td>Card description. Up to 1,000 characters.</td></tr>
+            <tr><td><code>attachments[].title_link</code></td><td>string</td><td>Destination for the card title. Up to 4,096 characters.</td></tr>
+            <tr><td><code>attachments[].author_link</code><br><code>attachments[].thumb_url</code><br><code>attachments[].footer_icon</code></td><td>string</td><td>Additional attachment URL fields accepted by the API. Each supports up to 4,096 characters.</td></tr>
+          </tbody>
+        </table></div>
+        <p>Values beyond these limits are truncated. The webhook connection determines the destination channel and sender name.</p>
+      </section>
+      <section id="access-token">
+        <h2>Get an access token</h2>
+        <p>Create an account from the sign-in page, then use your email and password in this request. The examples use the address of the Pulsewire instance you are viewing.</p>
+        <pre><code data-origin>BASE_URL='__ORIGIN__'
+
+curl --fail-with-body --silent --show-error "$BASE_URL/api/auth/login" \
+  -H 'Content-Type: application/json' \
+  --data-binary '{
+    "email": "YOUR_ACCOUNT_EMAIL",
+    "password": "YOUR_ACCOUNT_PASSWORD"
+  }'</code></pre>
+        <p>Copy <code>accessToken</code> and <code>workspaceId</code> from the JSON response into the next example. Pass the access token in the <code>AuthToken</code> header. You can also use <code>Authorization: Bearer &lt;access-token&gt;</code>.</p>
+      </section>
+      <section id="create">
+        <h2>Create a webhook via API</h2>
+        <p>Members and owners can create webhooks. Set the connection name and channel ID in the JSON body.</p>
+        <pre><code data-origin>BASE_URL='__ORIGIN__'
+ACCESS_TOKEN='PASTE_YOUR_ACCESS_TOKEN'
+WORKSPACE_ID='PASTE_YOUR_WORKSPACE_ID'
+
+curl --fail-with-body --silent --show-error \
+  "$BASE_URL/api/workspaces/$WORKSPACE_ID/incoming-webhooks" \
+  -H "AuthToken: $ACCESS_TOKEN" \
+  -H 'Content-Type: application/json' \
+  --data-binary '{
+    "name": "Project Updates",
+    "channelId": "ch_general"
+  }'</code></pre>
+        <p>The API returns <code>201 Created</code> with the connection details, including <code>url</code>, <code>postPath</code>, and <code>token</code>. Copy <code>url</code> into <code>WEBHOOK_URL</code> in the sending example.</p>
+        <p>To find channel IDs, call <code>GET /api/channels</code> with the same access token.</p>
+        <pre><code>curl --fail-with-body --silent --show-error "$BASE_URL/api/channels" \
+  -H "AuthToken: $ACCESS_TOKEN"</code></pre>
+      </section>
+      <section id="responses">
+        <h2>Responses</h2>
+        <ul>
+          <li><code>400</code> — Check the JSON syntax. Creating a webhook requires a name and a valid channel ID.</li>
+          <li><code>401</code> — Sign in again and use the returned access token for authenticated API requests.</li>
+          <li><code>403</code> — Guest accounts cannot create webhooks.</li>
+          <li><code>404</code> — Check the workspace ID or webhook URL. Recreate your connection after the lab restarts.</li>
+        </ul>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

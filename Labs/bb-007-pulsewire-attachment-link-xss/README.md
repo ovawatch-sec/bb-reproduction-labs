@@ -20,6 +20,12 @@ npm start
 Then open `http://127.0.0.1:5090`. The server honors `PORT` and `HOST`, so the
 platform can assign another address without changing the application.
 
+## Webhook documentation
+
+Open **Integrations → Webhook documentation** in Pulsewire, or visit
+`/docs.html` on the running lab. The guide covers access tokens, webhook
+creation, message fields, and a Bash/curl example for sending titled cards.
+
 ## Create accounts
 
 Select **Create an account** on the sign-in screen to register as many ordinary
